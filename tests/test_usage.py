@@ -13,7 +13,10 @@ from fastapi.testclient import TestClient
 
 from launcher import charts, config, db, visits
 
-TODAY = date(2026, 10, 13)
+# The real date, because the Stats page measures its windows from the real
+# clock. A fixed date here meant the seeded opens aged out of "the last 30
+# days" a month after the test was written.
+TODAY = date.today()
 
 
 def day(offset: int = 0) -> str:

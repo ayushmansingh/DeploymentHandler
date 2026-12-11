@@ -23,3 +23,19 @@ def data_dir(monkeypatch):
         monkeypatch.setattr(config, "DB_PATH", root / "launcher.db")
         config.ensure_dirs()
         yield root
+
+
+@pytest.fixture(autouse=True)
+def no_real_browser(monkeypatch):
+    """No test may start a real browser.
+
+    The screenshot code looks for Chrome or Edge on the machine running it.
+    Where one is installed, any test that let the supervisor run a pass would
+    launch it for real against an app that does not exist - slow, noisy on
+    the network, and it held the screenshot lock long enough to make the next
+    test skip its turn. Tests that are about screenshots replace
+    thumbs.capture themselves.
+    """
+    from launcher import thumbs
+
+    monkeypatch.setattr(thumbs, "browser_path", lambda: None)
