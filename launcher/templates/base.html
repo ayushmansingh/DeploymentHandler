@@ -285,7 +285,13 @@
                text-align: right; font-variant-numeric: tabular-nums; }
   /* A date is one thing; wrapping it mid-value reads as two. */
   table td:last-child, table th:last-child { white-space: nowrap; }
+  /* The memory list: a wider value column, for "1.2 GB · 8%". */
+  .memrow { grid-template-columns: minmax(0,300px) 1fr 120px; }
+  .memnote { display: block; font-size: 12px; font-weight: 450;
+             color: var(--muted); white-space: nowrap; overflow: hidden;
+             text-overflow: ellipsis; }
   @media (max-width: 680px) {
+    .memrow { grid-template-columns: minmax(0,1fr) 120px; }
     .rankrow { grid-template-columns: minmax(0,1fr) 46px; }
     .rankbar { display: none; }
   }

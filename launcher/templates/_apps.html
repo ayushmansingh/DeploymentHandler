@@ -32,7 +32,8 @@
       {% endif %}
     </div>
     <div class="value">{{ "%.1f"|format(host.memory_used_gb) }} <small>of {{ "%.0f"|format(host.memory_total_gb) }} GB</small></div>
-    <div class="note">{{ host.memory_percent | round | int }}% in use</div>
+    <div class="note">{{ host.memory_percent | round | int }}% in use ·
+      <a href="/admin/update#memory">What's using it?</a></div>
     <div class="meter" data-state="{{ host_states.memory }}">
       <i style="width: {{ host.memory_percent | round | int }}%"></i></div>
   </div>

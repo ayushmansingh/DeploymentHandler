@@ -132,4 +132,56 @@
   <pre class="log" style="margin-top:12px">{{ update_log }}</pre>
 </details>
 {% endif %}
+
+<div class="card" id="memory">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap">
+    <strong>What is using memory</strong>
+    <a class="btn" href="/admin/update#memory">Refresh</a>
+  </div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">
+    {{ memory.used | bytes }} of {{ memory.total | bytes }} in use
+    ({{ memory.percent | round | int }}%), as of {{ memory.taken_at | datetime }}.
+    Every program on this computer, not only the launcher's. This list only
+    reads — it cannot close anything.</p>
+
+  <p style="font-size:13.5px;margin:14px 0 0">
+    The launcher and all its apps together hold
+    <strong>{{ memory.ours_bytes | bytes }}</strong>
+    ({{ (memory.ours_bytes / memory.total * 100) | round(1) if memory.total else 0 }}% of RAM).</p>
+
+  <div class="ranked" style="margin-top:16px">
+    {% for row in memory.rows %}
+    <div class="rankrow memrow">
+      <span class="rankname" title="{{ row.label }}">
+        {% if row.kind == 'app' %}<span class="pill shared" style="margin-right:6px">App</span>{% endif %}
+        {% if row.kind == 'launcher' %}<span class="pill live" style="margin-right:6px">Launcher</span>{% endif %}
+        {{ row.label }}{% if row.count > 1 %} <span class="muted">×{{ row.count }}</span>{% endif %}
+        {% if row.note %}<span class="memnote">{{ row.note }}</span>{% endif %}
+      </span>
+      <span class="rankbar" aria-hidden="true"><i style="width: {{ row.bar }}%"></i></span>
+      <span class="rankvalue">{{ row.bytes | bytes }} <span class="muted">· {{ row.percent_of_ram }}%</span></span>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if memory.others.groups %}
+  <p class="muted" style="font-size:12.5px;margin:12px 0 0">
+    Plus {{ memory.others.groups }} smaller programs ({{ memory.others.count }}
+    processes) holding {{ memory.others.bytes | bytes }} between them.</p>
+  {% endif %}
+
+  {% if memory.unaccounted %}
+  <p style="font-size:13px;margin:12px 0 0">
+    <strong>{{ memory.unaccounted | bytes }}</strong> in use is not held by
+    any program this page could read — Windows itself, drivers, and system
+    processes it will not show without administrator rights{% if memory.unreadable %}
+    ({{ memory.unreadable }} of them here){% endif %}.</p>
+  {% endif %}
+
+  <p class="muted" style="font-size:12.5px;margin:14px 0 0">
+    Programs that run as many processes (Edge, Teams, Chrome) share memory
+    between them, so their total here can read a little higher than closing
+    them would free. To close something, use Task Manager on the server.</p>
+</div>
+
 {% endblock %}

@@ -425,6 +425,33 @@ The rule is a closed list — `/admin` and below — rather than a list of
 exceptions, so a page added later is open unless somebody decides it should
 not be.
 
+## What is using memory
+
+On the **Server** tab, and linked from the dashboard's memory tile
+("What's using it?"). It lists every program on the machine by the memory it
+holds, not only the launcher's. Edge, Teams, antivirus and Windows itself sit
+alongside the launcher and each app, so a full meter can be traced to
+something instead of being blamed on the apps by default.
+
+- Many processes of one program (Edge runs as dozens) are one row.
+- The launcher and each app are named for what they are, rather than
+  disappearing into a single `python.exe` row with every other Python
+  program. Every app always gets its own row, however small.
+- Small programs fold into one "plus N smaller programs" line.
+- Memory the page could not attribute is shown as its own line. The launcher
+  runs without administrator rights, so Windows will not let it read some
+  system processes, and the page says so instead of pretending the list adds
+  up.
+
+It is **read-only** on purpose. It reads a process's name and its memory,
+nothing else. It never reads command lines, which is where people put
+passwords and tokens, and it shows no owners or paths. It has no way to end a
+process, because a kill switch for anything on the machine, behind a shared
+password on plain HTTP, is exactly the accident the Server tab's password
+exists to prevent. To close something, use Task Manager on the server. Tests
+check all of this, so a later change that adds a "close" button or reads
+command lines fails before it ships.
+
 ## Stats
 
 The **Stats** tab answers one question: which apps are people actually using?

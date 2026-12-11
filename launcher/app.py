@@ -6,6 +6,7 @@ same npm problems it exists to absorb.
 """
 from __future__ import annotations
 
+import os
 import time
 from datetime import datetime
 from pathlib import Path
@@ -14,6 +15,7 @@ from typing import Iterable
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
+import psutil
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import (FileResponse, HTMLResponse, JSONResponse,
                                PlainTextResponse, RedirectResponse)
@@ -21,7 +23,7 @@ from fastapi.templating import Jinja2Templates
 
 from . import __version__
 from . import appdata, auth, config, db, deployer, errors, files, hostinfo, metrics, naming, native
-from . import selfupdate, settings as app_settings, thumbs
+from . import procmem, selfupdate, settings as app_settings, thumbs
 from . import charts, ports
 from . import runtime
 from . import supervisor
@@ -95,6 +97,7 @@ def _fmt_time(value: float | None) -> str:
 
 
 templates.env.filters["datetime"] = _fmt_time
+templates.env.filters["bytes"] = metrics.human_bytes
 
 
 def runtime_state(row) -> str:
@@ -1079,6 +1082,39 @@ def _update_log() -> str:
     return "\n".join(text.splitlines()[-40:])
 
 
+def _process_tree(pid: int) -> list[int]:
+    try:
+        root = psutil.Process(pid)
+        return [pid, *(child.pid for child in root.children(recursive=True))]
+    except (psutil.NoSuchProcess, psutil.AccessDenied):
+        return []
+
+
+def _process_owners() -> dict[int, tuple[str, str]]:
+    """Which running processes belong to the launcher, and which to each app.
+
+    Apps first: they are started by the launcher, so on Windows they are its
+    children too, and would otherwise all be filed under the launcher. Each
+    recorded pid is checked against the same marker the health check uses
+    before it is believed, so a number Windows has since handed to some other
+    program is not labelled as one of our apps. That check reads the command
+    line internally; nothing from it is shown.
+    """
+    owners: dict[int, tuple[str, str]] = {}
+    for row in db.list_apps():
+        for pid, marker in ((row["front_pid"], supervisor._front_marker(row)),
+                            (row["pid"], supervisor._backend_marker(row))):
+            if pid and native.is_running(pid, marker):
+                for member in _process_tree(int(pid)):
+                    owners.setdefault(member, (procmem.APP, row["name"]))
+
+    # The dashboard itself, plus whatever it has started that is not an app:
+    # a build in progress, a screenshot being taken.
+    for member in _process_tree(os.getpid()):
+        owners.setdefault(member, (procmem.LAUNCHER, "App Launcher"))
+    return owners
+
+
 def _admin_context(request: Request, **extra) -> dict:
     """Everything admin.html needs, in one place.
 
@@ -1100,6 +1136,7 @@ def _admin_context(request: Request, **extra) -> dict:
         "network": hostinfo.summary(request.url.port or 80),
         "reached_on": request.url.hostname or "",
         "update_log": _update_log(),
+        "memory": procmem.snapshot(_process_owners()),
     }
     context.update(extra)
     return context
